@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hungry Click - 10 Min Rapid Delivery</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0b0609;
+        }
+        /* Custom scrollbar for horizontal lists */
+        .hide-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .hide-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-gray-100 antialiased min-h-screen flex flex-col justify-between">
+
+    <!-- Toast Notifications Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Sticky Header Navigation -->
+    <header class="sticky top-0 z-40 bg-[#12070e]/95 backdrop-blur-md border-b border-orange-950/40 px-4 py-3 md:px-8">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row gap-4 items-center justify-between">
+            
+            <!-- Logo & Delivery Status -->
+            <div class="flex items-center justify-between w-full md:w-auto gap-4">
+                <div class="flex items-center gap-2 cursor-pointer" onclick="resetToHome()">
+                    <div class="bg-gradient-to-tr from-amber-500 to-orange-600 p-2.5 rounded-xl shadow-lg shadow-orange-500/20">
+                        <!-- Speedy Clicking Fork/Click Logo -->
+                        <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.224 21.692l-4.243-4.243m4.243 4.243a1.5 1.5 0 01-2.121 0l-4.243-4.243a1.5 1.5 0 010-2.122l8.485-8.485a1.5 1.5 0 012.122 0l4.243 4.243a1.5 1.5 0 010 2.122l-8.485 8.485z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 0a3 3 0 013 3v2M12 6a3 3 0 00-3 3v2" />
+                        </svg>
+                    </div>
+                    <span class="text-2xl font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400">
+                        HUNGRY CLICK
+                    </span>
+                </div>
+
+                <!-- Live Delivery Time Indicator -->
+                <div class="flex items-center gap-2 bg-amber-950/40 border border-orange-500/30 px-3 py-1.5 rounded-full">
+                    <span class="relative flex h-2 w-2">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2 w-2 bg-orange-500"></span>
+                    </span>
+                    <span class="text-orange-400 text-xs md:text-sm font-black tracking-wide uppercase">⚡ 10 Mins Delivery</span>
+                </div>
+            </div>
+
+            <!-- Global Search Bar -->
+            <div class="relative w-full md:max-w-xl flex-1 mx-2" id="search-container">
+                <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-orange-400">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                </span>
+                <input 
+                    type="text" 
+                    id="search-input"
+                    oninput="handleSearch(this.value)"
+                    placeholder="Hungry? Search for fast foods, snacks, groceries, cold sodas..." 
+                    class="w-full pl-10 pr-4 py-2.5 bg-[#170912] border border-orange-950/50 rounded-xl text-sm text-gray-200 placeholder-orange-300/40 focus:outline-none focus:ring-2 focus:ring-orange-500/50 focus:border-orange-500 transition-all duration-200"
+                >
+            </div>
+
+            <!-- Profile and Interactive Cart Action -->
+            <div class="flex items-center gap-4 justify-between w-full md:w-auto">
+                <div class="flex items-center gap-1 text-orange-300 text-xs md:text-sm border border-orange-900/30 px-3 py-1.5 rounded-lg bg-[#160811]">
+                    <span class="text-orange-400 font-medium">To:</span>
+                    <span class="font-bold text-white truncate max-w-[120px]" id="current-address">Home - Flat 302, Sector 4</span>
+                </div>
+                
+                <button 
+                    onclick="toggleCartDrawer(true)"
+                    class="relative flex items-center gap-2 bg-gradient-to-r from-orange-500 to-rose-600 hover:from-orange-600 hover:to-rose-700 text-white font-semibold py-2 px-4 rounded-xl shadow-lg transition-transform duration-100 active:scale-95"
+                >
+                    <span class="text-lg">🍔</span>
+                    <span class="text-xs md:text-sm" id="cart-summary-text">Basket: 0 items</span>
+                    <span id="cart-badge" class="hidden absolute -top-2 -right-2 bg-emerald-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border-2 border-[#0b0609] animate-bounce">
+                        0
+                    </span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN INTERACTIVE APP CONTAINER -->
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 py-6 md:px-8 space-y-8" id="main-app-viewport">
+        
+        <!-- Browsing Viewport -->
+        <div id="browsing-view" class="space-y-8">
+            <!-- Hero Promo Banner Carousel -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Promo 1 -->
+                <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-600 via-amber-600 to-amber-700 p-6 md:p-8 flex flex-col justify-between shadow-xl border border-orange-500/20 group hover:scale-[1.01] transition-transform duration-300">
+                    <div class="z-10">
+                        <span class="bg-amber-950/80 border border-orange-400/30 text-amber-200 text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">Craving Control</span>
+                        <h2 class="text-2xl md:text-3xl font-extrabold mt-3 text-white leading-tight">Hot Food &amp; Snacks In 10 Minutes</h2>
+                        <p class="text-amber-100 text-sm mt-2 max-w-xs">Freshly packed munchies ready to be clicked &amp; devoured.</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between z-10">
+                        <button onclick="filterCategory('Snacks & Sweets')" class="bg-white text-orange-900 text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-lg hover:bg-amber-50 transition">Order Hot Snacks</button>
+                        <span class="text-4xl">🍕🍟</span>
+                    </div>
+                    <!-- Decorative background element -->
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-orange-500/10 rounded-full blur-2xl"></div>
+                </div>
+
+                <!-- Promo 2 -->
+                <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-rose-600 to-red-700 p-6 md:p-8 flex flex-col justify-between shadow-xl border border-rose-500/20 group hover:scale-[1.01] transition-transform duration-300">
+                    <div class="z-10">
+                        <span class="bg-rose-950/80 border border-rose-400/30 text-rose-200 text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">Click &amp; Chill</span>
+                        <h2 class="text-2xl md:text-3xl font-extrabold mt-3 text-white leading-tight">Ice Cold Drinks &amp; Dessert Bars</h2>
+                        <p class="text-rose-100 text-sm mt-2 max-w-xs">Instantly chilled beverages delivered super fast in high-temp insulated boxes.</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between z-10">
+                        <button onclick="filterCategory('Cold Drinks')" class="bg-white text-rose-900 text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-lg hover:bg-rose-50 transition">Chill Now</button>
+                        <span class="text-4xl">🥤🍦</span>
+                    </div>
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-rose-500/10 rounded-full blur-2xl"></div>
+                </div>
+
+                <!-- Promo 3 -->
+                <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-yellow-600 to-amber-700 p-6 md:p-8 flex flex-col justify-between shadow-xl border border-amber-500/20 group hover:scale-[1.01] transition-transform duration-300">
+                    <div class="z-10">
+                        <span class="bg-amber-950/80 border border-amber-400/30 text-amber-200 text-xs font-bold uppercase tracking-widest px-2.5 py-1 rounded-full">Morning Fuel</span>
+                        <h2 class="text-2xl md:text-3xl font-extrabold mt-3 text-white leading-tight">Fresh Breakfast, Eggs &amp; Breads</h2>
+                        <p class="text-amber-100 text-sm mt-2 max-w-xs">Fresh organic farm ingredients clicked and shipped instantly.</p>
+                    </div>
+                    <div class="mt-6 flex items-center justify-between z-10">
+                        <button onclick="filterCategory('Dairy & Eggs')" class="bg-white text-amber-950 text-xs font-bold uppercase tracking-wide px-4 py-2 rounded-lg hover:bg-amber-50 transition">Get Breakfast</button>
+                        <span class="text-4xl">🍳🍞</span>
+                    </div>
+                    <div class="absolute -right-10 -bottom-10 w-40 h-40 bg-yellow-500/10 rounded-full blur-2xl"></div>
+                </div>
+            </div>
+
+            <!-- Horizontal Scrollable Categories Grid -->
+            <div>
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-extrabold text-white tracking-tight">Explore Food &amp; Grocery Hubs</h3>
+                    <span class="text-xs text-orange-400 cursor-pointer hover:underline" onclick="filterCategory('All')">Clear Filter</span>
+                </div>
+                
+                <div class="flex gap-4 overflow-x-auto pb-4 hide-scrollbar snap-x scroll-smooth">
+                    <!-- Category Item ALL -->
+                    <button 
+                        id="cat-All" 
+                        onclick="filterCategory('All')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border-2 border-orange-500 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🛍️</span>
+                        <span class="text-xs font-bold text-center">Shop All</span>
+                    </button>
+
+                    <!-- Category Fruits & Veg -->
+                    <button 
+                        id="cat-Fruits-Vegetables" 
+                        onclick="filterCategory('Fruits & Vegetables')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🥦</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Fruits & Veg</span>
+                    </button>
+
+                    <!-- Category Dairy -->
+                    <button 
+                        id="cat-Dairy-Eggs" 
+                        onclick="filterCategory('Dairy & Eggs')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🥛</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Dairy & Eggs</span>
+                    </button>
+
+                    <!-- Category Cold Drinks -->
+                    <button 
+                        id="cat-Cold-Drinks" 
+                        onclick="filterCategory('Cold Drinks')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🥤</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Cold Drinks</span>
+                    </button>
+
+                    <!-- Category Snacks -->
+                    <button 
+                        id="cat-Snacks-Sweets" 
+                        onclick="filterCategory('Snacks & Sweets')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🍿</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Snacks</span>
+                    </button>
+
+                    <!-- Category Pantry & Instant -->
+                    <button 
+                        id="cat-Pantry" 
+                        onclick="filterCategory('Pantry')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🍜</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Pantry</span>
+                    </button>
+
+                    <!-- Category Household -->
+                    <button 
+                        id="cat-Household" 
+                        onclick="filterCategory('Household')"
+                        class="snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200"
+                    >
+                        <span class="text-3xl mb-2">🧼</span>
+                        <span class="text-xs font-bold text-center text-gray-300">Household</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Products Showcase Section -->
+            <div>
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h3 class="text-2xl font-extrabold text-white tracking-tight" id="active-category-title">Fresh essentials</h3>
+                        <p class="text-sm text-orange-400 mt-1" id="active-results-count">Showing all rapid clicks options</p>
+                    </div>
+                </div>
+
+                <!-- Live-Loaded Products Grid -->
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 md:gap-6" id="products-grid">
+                    <!-- Dynamic Product Cards Injected Here via JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Tracking View (Initially Hidden) -->
+        <div id="tracking-view" class="hidden max-w-4xl mx-auto space-y-6">
+            <div class="bg-[#150711]/90 border border-orange-900/50 rounded-2xl p-6 md:p-8 shadow-xl">
+                <!-- Header Status -->
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-orange-900/30 pb-6">
+                    <div class="flex items-center gap-4">
+                        <div class="bg-gradient-to-tr from-orange-500 to-rose-600 p-3.5 rounded-2xl animate-pulse">
+                            <span class="text-2xl">🛵</span>
+                        </div>
+                        <div>
+                            <h2 class="text-xl md:text-2xl font-extrabold text-white">Your Click Rider is Rushing to you!</h2>
+                            <p class="text-orange-300 text-xs md:text-sm mt-1">Order #HGC-884920 is confirmed and packing.</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-xs text-orange-400 block font-semibold uppercase tracking-wider">Rapid Delivery ETA</span>
+                        <span class="text-3xl md:text-4xl font-black text-emerald-400 tracking-tight" id="delivery-timer">10:00</span>
+                    </div>
+                </div>
+
+                <!-- Animated Interactive Delivery Progress Tracking Map -->
+                <div class="my-8 relative h-48 bg-[#0b0307] rounded-2xl border border-orange-900/30 overflow-hidden flex flex-col justify-between p-4">
+                    <div class="absolute inset-0 opacity-10 pointer-events-none">
+                        <!-- Abstract Grid Overlay representing a map grid -->
+                        <div class="w-full h-full" style="background-image: radial-gradient(#ea580c 1.5px, transparent 1.5px); background-size: 24px 24px;"></div>
+                    </div>
+
+                    <!-- Map Progress Bar Track -->
+                    <div class="relative w-full h-2 bg-orange-950 rounded-full mt-16">
+                        <!-- Animating Progress Fill -->
+                        <div id="tracking-progress-fill" class="absolute top-0 left-0 h-full w-[10%] bg-gradient-to-r from-orange-500 to-emerald-400 rounded-full transition-all duration-1000"></div>
+                        
+                        <!-- Map Checkpoints -->
+                        <div class="absolute inset-x-0 -top-2 flex justify-between px-2">
+                            <div class="flex flex-col items-center">
+                                <div class="w-6 h-6 rounded-full bg-orange-500 flex items-center justify-center text-xs text-white ring-4 ring-orange-900/30">🏬</div>
+                                <span class="text-[10px] text-orange-400 font-bold mt-2">Hungry Hub</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div id="node-transit" class="w-6 h-6 rounded-full bg-[#351025] flex items-center justify-center text-xs text-white transition-colors duration-1000">🚀</div>
+                                <span class="text-[10px] text-orange-400/80 font-bold mt-2">Rapid Transit</span>
+                            </div>
+                            <div class="flex flex-col items-center">
+                                <div id="node-destination" class="w-6 h-6 rounded-full bg-[#351025] flex items-center justify-center text-xs text-white transition-colors duration-1000">🏠</div>
+                                <span class="text-[10px] text-orange-400/80 font-bold mt-2">Your Home</span>
+                            </div>
+                        </div>
+
+                        <!-- Active Rider Icon Riding along Path -->
+                        <div id="tracking-scooter-icon" class="absolute -top-6 left-[10%] -translate-x-1/2 text-2xl transition-all duration-1000 ease-out">
+                            🛵💨
+                        </div>
+                    </div>
+
+                    <!-- Dynamic Delivery Text Updates -->
+                    <div class="mt-8 text-center">
+                        <p class="text-sm font-bold text-orange-100" id="live-tracking-status">Hungry kitchen coordinator is packing your items...</p>
+                        <p class="text-xs text-orange-400 mt-1">Prepared with absolute safety and double-sealed packing.</p>
+                    </div>
+                </div>
+
+                <!-- Delivery Tracking Timeline -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-white text-lg">Live Updates</h3>
+                    <div class="border-l-2 border-orange-900/50 ml-3.5 pl-6 space-y-6">
+                        
+                        <!-- Step 1 -->
+                        <div class="relative">
+                            <span class="absolute -left-[31px] top-0.5 bg-orange-500 text-white rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5">✓</span>
+                            <div class="text-sm font-semibold text-white">Order Confirmed &amp; Clicked</div>
+                            <div class="text-xs text-orange-400">Order successfully verified and routed to nearby micro-kitchen hub.</div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="relative">
+                            <span id="step-pack-icon" class="absolute -left-[31px] top-0.5 bg-orange-500 text-white rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5">●</span>
+                            <div id="step-pack-title" class="text-sm font-semibold text-white">Assembling Food Basket</div>
+                            <div class="text-xs text-orange-400" id="step-pack-desc">Our kitchen packaging pilot is selecting your snacks &amp; cooling beverages.</div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="relative">
+                            <span id="step-transit-icon" class="absolute -left-[31px] top-0.5 bg-[#351025] text-orange-500 rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5">●</span>
+                            <div id="step-transit-title" class="text-sm font-semibold text-orange-400">Out for Rapid Rush Delivery</div>
+                            <div class="text-xs text-orange-400" id="step-transit-desc">Assigned to speedy Click Rider. Delivery bag optimized for temperature control.</div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Back To Browsing Button -->
+                <div class="mt-8 border-t border-orange-900/30 pt-6 flex flex-col md:flex-row items-center justify-between gap-4">
+                    <p class="text-xs text-orange-400 text-center md:text-left">Hungry and need rapid help? Live support is always just 1-click away.</p>
+                    <button onclick="resetToHome()" class="bg-orange-950 hover:bg-orange-900 text-white font-semibold py-2.5 px-6 rounded-xl border border-orange-800 transition-colors duration-150 text-sm active:scale-[0.98]">
+                        Return to Food &amp; Groceries Menu
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- SLIDE-OVER DRAWER (CART) -->
+    <div id="cart-drawer-backdrop" class="fixed inset-0 bg-black/70 z-50 backdrop-blur-sm hidden transition-opacity duration-300 opacity-0" onclick="toggleCartDrawer(false)"></div>
+    <div id="cart-drawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-[#13060f] border-l border-orange-900/50 shadow-2xl z-50 transform translate-x-full transition-transform duration-300 ease-out flex flex-col justify-between">
+        
+        <!-- Cart Header -->
+        <div class="p-5 border-b border-orange-900/30 flex items-center justify-between bg-[#190915]">
+            <div class="flex items-center gap-3">
+                <span class="text-2xl">🍱</span>
+                <div>
+                    <h3 class="text-lg font-extrabold text-white">Your Food Basket</h3>
+                    <p class="text-xs text-emerald-400 font-semibold" id="cart-drawer-delivery-badge">Delivering hot in 10 mins</p>
+                </div>
+            </div>
+            <button onclick="toggleCartDrawer(false)" class="text-orange-400 hover:text-white p-2 rounded-lg bg-orange-950/40">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+        </div>
+
+        <!-- Dynamic Cart Items List -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-4" id="cart-drawer-items-list">
+            <!-- Empty state placeholder -->
+            <div class="h-full flex flex-col items-center justify-center text-center p-8 text-orange-400">
+                <span class="text-5xl mb-4">🥫</span>
+                <p class="font-semibold text-white">Empty basket!</p>
+                <p class="text-xs mt-1">Browse our rich selection of items to curb those cravings.</p>
+            </div>
+        </div>
+
+        <!-- Bill Details & Checkout Call to Action -->
+        <div class="p-5 border-t border-orange-900/30 bg-[#160712] space-y-4" id="cart-billing-panel">
+            <div class="space-y-2">
+                <div class="flex justify-between text-sm">
+                    <span class="text-orange-400">Subtotal</span>
+                    <span class="font-bold text-white" id="billing-subtotal">$0.00</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-orange-400">Packaging &amp; Handling</span>
+                    <span class="font-bold text-white" id="billing-handling">$0.50</span>
+                </div>
+                <div class="flex justify-between text-sm">
+                    <span class="text-orange-400">Delivery Partner Fee</span>
+                    <span class="text-emerald-400 font-bold" id="billing-delivery">FREE Rapid</span>
+                </div>
+                <hr class="border-orange-900/30">
+                <div class="flex justify-between text-base">
+                    <span class="text-white font-bold">Total Bill Amount</span>
+                    <span class="text-orange-400 font-extrabold" id="billing-grand-total">$0.50</span>
+                </div>
+            </div>
+
+            <!-- Place Order Button -->
+            <button 
+                onclick="handlePlaceOrder()"
+                id="place-order-btn"
+                disabled
+                class="w-full bg-gradient-to-r from-orange-500 via-rose-600 to-amber-600 hover:from-orange-600 hover:to-rose-700 disabled:from-orange-950/40 disabled:to-orange-950/40 disabled:text-orange-800 text-white font-extrabold py-3.5 px-4 rounded-xl shadow-lg transition duration-200 active:scale-95 text-center flex items-center justify-center gap-2"
+            >
+                <span>🚀 Confirm &amp; Rapid Click Delivery</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Page Footer -->
+    <footer class="bg-[#080206] border-t border-orange-900/20 text-center py-6 px-4">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2">
+                <span class="text-lg font-black tracking-tighter bg-clip-text text-transparent bg-gradient-to-r from-orange-400 to-rose-400">HUNGRY CLICK</span>
+                <span class="text-xs text-orange-400">| Complete Grocery &amp; Warm Food Rapid App</span>
+            </div>
+            <p class="text-xs text-orange-500">© 2026 Hungry Click Interactive Systems. Fast clicks, faster bites.</p>
+        </div>
+    </footer>
+
+    <!-- CORE INTERACTIVE JAVASCRIPT STATE & APP CONTROLLER -->
+    <script>
+        const PRODUCTS = [
+            { id: 1, name: 'Fresh Organic Strawberries', price: 3.49, originalPrice: 4.99, unit: '250g', category: 'Fruits & Vegetables', emoji: '🍓', isTrending: true },
+            { id: 2, name: 'Hass Avocados (Pack of 2)', price: 2.89, originalPrice: 3.50, unit: '2 Units', category: 'Fruits & Vegetables', emoji: '🥑', isTrending: true },
+            { id: 3, name: 'Premium Whole Milk', price: 1.99, originalPrice: 2.20, unit: '1L', category: 'Dairy & Eggs', emoji: '🥛', isTrending: true },
+            { id: 4, name: 'Farm Fresh Brown Eggs', price: 3.19, originalPrice: 3.99, unit: '12 Pcs', category: 'Dairy & Eggs', emoji: '🥚', isTrending: false },
+            { id: 5, name: 'Gourmet Sourdough Bread', price: 2.49, originalPrice: 2.49, unit: '400g', category: 'Dairy & Eggs', emoji: '🍞', isTrending: false },
+            { id: 6, name: 'Chilled Diet Cola Can', price: 1.25, originalPrice: 1.50, unit: '330ml', category: 'Cold Drinks', emoji: '🥤', isTrending: true },
+            { id: 7, name: 'Fresh Sparkling Tonic Water', price: 1.75, originalPrice: 2.00, unit: '500ml', category: 'Cold Drinks', emoji: '🧉', isTrending: false },
+            { id: 8, name: 'Crunchy Hot Potato Chips', price: 1.50, originalPrice: 1.99, unit: '150g', category: 'Snacks & Sweets', emoji: '🍿', isTrending: true },
+            { id: 9, name: 'Artisanal Dark Chocolate Bar', price: 4.25, originalPrice: 5.50, unit: '80g', category: 'Snacks & Sweets', emoji: '🍫', isTrending: true },
+            { id: 10, name: 'Spicy Instant Ramen Noodles', price: 0.99, originalPrice: 1.25, unit: '75g', category: 'Pantry', emoji: '🍜', isTrending: false },
+            { id: 11, name: 'Pure Organic Honey Jar', price: 5.99, originalPrice: 6.50, unit: '250g', category: 'Pantry', emoji: '🍯', isTrending: false },
+            { id: 12, name: 'Luxury Aloe Hand Wash', price: 3.75, originalPrice: 4.50, unit: '250ml', category: 'Household', emoji: '🧼', isTrending: false },
+            { id: 13, name: 'Ultra Soft Kitchen Paper Rolls', price: 2.99, originalPrice: 3.50, unit: '4 Rolls', category: 'Household', emoji: '🧻', isTrending: false },
+            { id: 14, name: 'Fresh Red Seedless Grapes', price: 3.99, originalPrice: 4.99, unit: '500g', category: 'Fruits & Vegetables', emoji: '🍇', isTrending: false },
+            { id: 15, name: 'Chilled Energy Drink Power', price: 2.49, originalPrice: 3.00, unit: '250ml', category: 'Cold Drinks', emoji: '⚡', isTrending: true }
+        ];
+
+        // Reactive Application State
+        let state = {
+            cart: {}, // Format: { productId: quantity }
+            selectedCategory: 'All',
+            searchQuery: '',
+            orderState: 'browsing', // 'browsing' | 'tracking'
+            deliverySecondsLeft: 600, // 10 minutes
+            deliveryTimerInterval: null
+        };
+
+        // Web Audio API Synth to play playful food clicks
+        function playChime(type) {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                
+                if (type === 'add') {
+                    // Play a quick satisfying warm pop click sound
+                    let osc = ctx.createOscillator();
+                    let gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(600, ctx.currentTime); 
+                    osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.12); 
+                    gain.gain.setValueAtTime(0.12, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } else if (type === 'subtract') {
+                    // Play a soft low slide click sound
+                    let osc = ctx.createOscillator();
+                    let gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(450, ctx.currentTime); 
+                    osc.frequency.exponentialRampToValueAtTime(220, ctx.currentTime + 0.12); 
+                    gain.gain.setValueAtTime(0.1, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.15);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.15);
+                } else if (type === 'success') {
+                    // Celebration fast flourish chime
+                    let now = ctx.currentTime;
+                    [587.33, 659.25, 880, 1174.66].forEach((freq, idx) => {
+                        let osc = ctx.createOscillator();
+                        let gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(freq, now + idx * 0.06);
+                        gain.gain.setValueAtTime(0.1, now + idx * 0.06);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.06 + 0.25);
+                        osc.start(now + idx * 0.06);
+                        osc.stop(now + idx * 0.06 + 0.25);
+                    });
+                }
+            } catch (e) {
+                console.log('Audio Context unsupported or muted');
+            }
+        }
+
+        // Custom Gorgeous Alert Toasts
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `flex items-center gap-3 px-4 py-3 rounded-xl shadow-xl border text-sm font-semibold transition-all duration-300 transform translate-x-12 opacity-0 select-none pointer-events-auto`;
+            
+            if (type === 'success') {
+                toast.classList.add('bg-[#0b1c0f]/90', 'border-emerald-500/30', 'text-emerald-300');
+            } else if (type === 'info') {
+                toast.classList.add('bg-[#1a0e09]/90', 'border-orange-500/30', 'text-orange-300');
+            }
+            
+            toast.innerHTML = `
+                <span>${type === 'success' ? '🔥' : '🔔'}</span>
+                <span>${message}</span>
+            `;
+            
+            container.appendChild(toast);
+            
+            // Trigger animation
+            setTimeout(() => {
+                toast.classList.remove('translate-x-12', 'opacity-0');
+            }, 10);
+            
+            // Remove after duration
+            setTimeout(() => {
+                toast.classList.add('translate-x-12', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 3000);
+        }
+
+        // Category Filter Management
+        function filterCategory(categoryName) {
+            state.selectedCategory = categoryName;
+            
+            // Reset active styles on category cards
+            document.querySelectorAll('[id^="cat-"]').forEach(btn => {
+                btn.className = "snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#180914] hover:bg-[#220d1c] border border-orange-950/40 rounded-2xl transition duration-200";
+                // Restore generic grey texts
+                const label = btn.querySelector('span:last-child');
+                if (label) label.className = "text-xs font-bold text-center text-gray-300";
+            });
+
+            // Highlight active one
+            const activeId = `cat-${categoryName.replace(/ & /g, '-').replace(/ /g, '-')}`;
+            const activeBtn = document.getElementById(activeId);
+            if (activeBtn) {
+                activeBtn.className = "snap-start flex-shrink-0 flex flex-col items-center justify-center p-4 w-28 bg-[#2d0f22] hover:bg-[#3d1830] border-2 border-orange-500 rounded-2xl transition duration-200 shadow-lg shadow-orange-500/10";
+                const label = activeBtn.querySelector('span:last-child');
+                if (label) label.className = "text-xs font-bold text-center text-orange-400";
+            }
+
+            // Update visible Title
+            document.getElementById('active-category-title').textContent = categoryName === 'All' ? 'Fresh essentials' : categoryName;
+
+            renderProducts();
+        }
+
+        // Real-time Fuzzy Search Handler
+        function handleSearch(val) {
+            state.searchQuery = val.trim().toLowerCase();
+            renderProducts();
+        }
+
+        // Render Product Collection
+        function renderProducts() {
+            const grid = document.getElementById('products-grid');
+            grid.innerHTML = '';
+
+            const filtered = PRODUCTS.filter(prod => {
+                const matchesCategory = state.selectedCategory === 'All' || prod.category === state.selectedCategory;
+                const matchesSearch = prod.name.toLowerCase().includes(state.searchQuery) || prod.category.toLowerCase().includes(state.searchQuery);
+                return matchesCategory && matchesSearch;
+            });
+
+            document.getElementById('active-results-count').textContent = filtered.length > 0 
+                ? `Showing ${filtered.length} matching food options`
+                : 'No delicious products matched your parameters.';
+
+            filtered.forEach(prod => {
+                const cartQty = state.cart[prod.id] || 0;
+                const hasDiscount = prod.originalPrice > prod.price;
+                const discountPercentage = Math.round(((prod.originalPrice - prod.price) / prod.originalPrice) * 100);
+
+                const cardHtml = `
+                    <div class="relative bg-[#180914] border border-orange-950/40 rounded-2xl p-4 flex flex-col justify-between group hover:border-orange-500/40 transition-all duration-200 shadow-md">
+                        
+                        <!-- Discount Badge -->
+                        ${hasDiscount ? `
+                            <span class="absolute top-3 left-3 bg-orange-600 text-white font-extrabold text-[10px] px-2 py-0.5 rounded-md uppercase tracking-wide shadow-md z-10">
+                                ${discountPercentage}% OFF
+                            </span>
+                        ` : ''}
+
+                        <!-- Dynamic Emoji Representation (Zero failure rate) -->
+                        <div class="h-32 rounded-xl bg-[#230f1e] flex items-center justify-center text-6xl shadow-inner select-none mb-3 transition-transform duration-200 group-hover:scale-105">
+                            ${prod.emoji}
+                        </div>
+
+                        <!-- Info Area -->
+                        <div class="space-y-1">
+                            <span class="text-[10px] text-orange-400 font-extrabold uppercase tracking-widest">${prod.category}</span>
+                            <h4 class="text-sm font-bold text-white leading-tight line-clamp-2">${prod.name}</h4>
+                            <p class="text-xs text-orange-300 font-medium">${prod.unit}</p>
+                        </div>
+
+                        <!-- Call to Action Footer Row -->
+                        <div class="flex items-center justify-between mt-4 pt-3 border-t border-orange-950/40">
+                            <div>
+                                <span class="text-sm font-black text-white">$${prod.price.toFixed(2)}</span>
+                                ${hasDiscount ? `
+                                    <span class="text-[11px] text-orange-500 line-through ml-1.5">$${prod.originalPrice.toFixed(2)}</span>
+                                ` : ''}
+                            </div>
+
+                            <div class="flex items-center">
+                                ${cartQty > 0 ? `
+                                    <div class="flex items-center bg-orange-600 text-white rounded-lg font-bold overflow-hidden shadow-md shadow-orange-500/15">
+                                        <button onclick="decrementProduct(${prod.id})" class="px-2.5 py-1 text-sm bg-orange-700 hover:bg-orange-800 active:scale-95 transition-all font-black">-</button>
+                                        <span class="px-3 text-xs tracking-tight select-none">${cartQty}</span>
+                                        <button onclick="incrementProduct(${prod.id})" class="px-2.5 py-1 text-sm bg-orange-700 hover:bg-orange-800 active:scale-95 transition-all font-black">+</button>
+                                    </div>
+                                ` : `
+                                    <button 
+                                        onclick="incrementProduct(${prod.id})"
+                                        class="bg-[#1e0a19] border border-orange-500/40 hover:bg-orange-500 hover:text-white text-orange-400 text-xs font-black uppercase tracking-wider py-1.5 px-3.5 rounded-lg shadow-sm transition-all duration-150 active:scale-95"
+                                    >
+                                        ADD
+                                    </button>
+                                `}
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        // Cart Actions Management
+        function incrementProduct(id) {
+            state.cart[id] = (state.cart[id] || 0) + 1;
+            playChime('add');
+            updateCartUI();
+            renderProducts();
+        }
+
+        function decrementProduct(id) {
+            if (state.cart[id] > 0) {
+                state.cart[id]--;
+                if (state.cart[id] === 0) {
+                    delete state.cart[id];
+                }
+                playChime('subtract');
+                updateCartUI();
+                renderProducts();
+            }
+        }
+
+        // Update Dynamic Cart Interfaces (Header Summary, Badges, Slide drawer, pricing calculations)
+        function updateCartUI() {
+            let totalQty = 0;
+            let subtotal = 0;
+            const itemsList = document.getElementById('cart-drawer-items-list');
+            itemsList.innerHTML = '';
+
+            // Calculate numbers
+            Object.keys(state.cart).forEach(id => {
+                const itemQty = state.cart[id];
+                const product = PRODUCTS.find(p => p.id === parseInt(id));
+                if (product) {
+                    totalQty += itemQty;
+                    subtotal += product.price * itemQty;
+
+                    // Ingest into cart drawer list HTML
+                    const itemCard = `
+                        <div class="flex items-center justify-between gap-4 p-3 bg-[#190915] border border-orange-950/40 rounded-xl">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-lg bg-[#230f1e] flex items-center justify-center text-2xl select-none">
+                                    ${product.emoji}
+                                </div>
+                                <div>
+                                    <h4 class="text-xs font-bold text-white line-clamp-1">${product.name}</h4>
+                                    <p class="text-[10px] text-orange-300 mt-0.5">${product.unit} · $${product.price.toFixed(2)}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center bg-orange-600 text-white rounded-lg font-bold overflow-hidden">
+                                <button onclick="decrementProduct(${product.id})" class="px-2 py-0.5 text-xs bg-orange-700 hover:bg-orange-800 font-extrabold">-</button>
+                                <span class="px-2.5 text-xs select-none">${itemQty}</span>
+                                <button onclick="incrementProduct(${product.id})" class="px-2 py-0.5 text-xs bg-orange-700 hover:bg-orange-800 font-extrabold">+</button>
+                            </div>
+                        </div>
+                    `;
+                    itemsList.insertAdjacentHTML('beforeend', itemCard);
+                }
+            });
+
+            // If empty, return placeholder to cart drawer list
+            if (totalQty === 0) {
+                itemsList.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-center p-8 text-orange-400">
+                        <span class="text-5xl mb-4">🥫</span>
+                        <p class="font-semibold text-white">Your basket is empty</p>
+                        <p class="text-xs mt-1">Click around our hot collection to fill up your belly.</p>
+                    </div>
+                `;
+                // Disable Checkout Order button
+                document.getElementById('place-order-btn').disabled = true;
+            } else {
+                document.getElementById('place-order-btn').disabled = false;
+            }
+
+            // Calculations and UI badge rendering
+            const badge = document.getElementById('cart-badge');
+            const summary = document.getElementById('cart-summary-text');
+
+            if (totalQty > 0) {
+                badge.textContent = totalQty;
+                badge.classList.remove('hidden');
+                summary.textContent = `Basket: $${subtotal.toFixed(2)}`;
+            } else {
+                badge.classList.add('hidden');
+                summary.textContent = 'Basket: 0 items';
+            }
+
+            // Billing breakdown update
+            const handlingCharge = totalQty > 0 ? 0.50 : 0;
+            const deliveryFee = totalQty > 0 ? 0 : 0; 
+            const grandTotal = subtotal + handlingCharge + deliveryFee;
+
+            document.getElementById('billing-subtotal').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('billing-handling').textContent = `$${handlingCharge.toFixed(2)}`;
+            document.getElementById('billing-grand-total').textContent = `$${grandTotal.toFixed(2)}`;
+        }
+
+        // Toggle Drawer Visibility
+        function toggleCartDrawer(isOpen) {
+            const backdrop = document.getElementById('cart-drawer-backdrop');
+            const drawer = document.getElementById('cart-drawer');
+
+            if (isOpen) {
+                backdrop.classList.remove('hidden');
+                drawer.classList.remove('translate-x-full');
+                setTimeout(() => {
+                    backdrop.classList.add('opacity-100');
+                }, 10);
+            } else {
+                backdrop.classList.remove('opacity-100');
+                drawer.classList.add('translate-x-full');
+                setTimeout(() => {
+                    backdrop.classList.add('hidden');
+                }, 300);
+            }
+        }
+
+        // Place Order Simulator
+        function handlePlaceOrder() {
+            playChime('success');
+            
+            // Switch to Tracking View
+            state.orderState = 'tracking';
+            toggleCartDrawer(false);
+            
+            // Transition view elements
+            document.getElementById('browsing-view').classList.add('hidden');
+            document.getElementById('search-container').classList.add('invisible');
+            
+            const trackingView = document.getElementById('tracking-view');
+            trackingView.classList.remove('hidden');
+            
+            showToast('Order received! Speed Hungry Click Rider dispatched.', 'success');
+            
+            // Start Simulated Realtime tracking countdown timer
+            state.deliverySecondsLeft = 600; // Reset to 10 minutes
+            startTrackingCountdown();
+        }
+
+        // Timer and Tracking Map Progress Animation
+        function startTrackingCountdown() {
+            if (state.deliveryTimerInterval) clearInterval(state.deliveryTimerInterval);
+            
+            const fill = document.getElementById('tracking-progress-fill');
+            const riderIcon = document.getElementById('tracking-scooter-icon');
+            const timerText = document.getElementById('delivery-timer');
+            const liveStatus = document.getElementById('live-tracking-status');
+            
+            const packIcon = document.getElementById('step-pack-icon');
+            const packTitle = document.getElementById('step-pack-title');
+            const transitIcon = document.getElementById('step-transit-icon');
+            const transitTitle = document.getElementById('step-transit-title');
+
+            state.deliveryTimerInterval = setInterval(() => {
+                state.deliverySecondsLeft--;
+                
+                // Calculate and format clock display
+                const mins = Math.floor(state.deliverySecondsLeft / 60);
+                const secs = state.deliverySecondsLeft % 60;
+                timerText.textContent = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+
+                // Map Simulator progress percentage (0 - 100%)
+                const elapsedSeconds = 600 - state.deliverySecondsLeft;
+                const progressPct = Math.min((elapsedSeconds / 600) * 100, 100);
+                
+                fill.style.width = `${progressPct}%`;
+                // Adjust position bounds for scooter riding along route safely
+                riderIcon.style.left = `calc(${progressPct}% + 10px)`;
+
+                // Update stages in real-time
+                if (elapsedSeconds < 15) {
+                    liveStatus.textContent = 'Hungry Hub team is carefully packing your fresh basket...';
+                } else if (elapsedSeconds >= 15 && elapsedSeconds < 35) {
+                    liveStatus.textContent = 'Baskets assembled & handed off to your Hungry Click Pilot!';
+                    
+                    // Mark pack complete
+                    packIcon.className = "absolute -left-[31px] top-0.5 bg-orange-500 text-white rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5";
+                    packIcon.textContent = "✓";
+                } else if (elapsedSeconds >= 35 && elapsedSeconds < 200) {
+                    liveStatus.textContent = 'Hungry Speed Rider is cutting through traffic right to your block!';
+                    
+                    // Update timeline
+                    transitIcon.className = "absolute -left-[31px] top-0.5 bg-orange-500 text-white rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5 animate-pulse";
+                    transitTitle.className = "text-sm font-semibold text-white";
+                    document.getElementById('node-transit').classList.replace('bg-[#351025]', 'bg-orange-500');
+                } else if (elapsedSeconds >= 200) {
+                    liveStatus.textContent = 'Hungry Speed Rider is outside your security gate!';
+                    transitIcon.className = "absolute -left-[31px] top-0.5 bg-orange-500 text-white rounded-full p-1 text-[8px] flex items-center justify-center w-4.5 h-4.5";
+                    transitIcon.textContent = "✓";
+                    document.getElementById('node-destination').classList.replace('bg-[#351025]', 'bg-emerald-500');
+                }
+
+                if (state.deliverySecondsLeft <= 0) {
+                    clearInterval(state.deliveryTimerInterval);
+                    timerText.textContent = "Arrived";
+                    liveStatus.textContent = 'Order Delivered! Grab a plate, your food has arrived!';
+                }
+            }, 1000);
+        }
+
+        // Return App from Tracking Back to Browsing
+        function resetToHome() {
+            state.orderState = 'browsing';
+            if (state.deliveryTimerInterval) clearInterval(state.deliveryTimerInterval);
+            
+            // Clear shopping cart
+            state.cart = {};
+            updateCartUI();
+            renderProducts();
+
+            // Re-render display panels
+            document.getElementById('tracking-view').classList.add('hidden');
+            document.getElementById('browsing-view').classList.remove('hidden');
+            document.getElementById('search-container').classList.remove('invisible');
+            
+            // Scroll safely to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Setup Initializer on window loading
+        window.onload = function() {
+            filterCategory('All');
+        };
+    </script>
+</body>
+</html>
